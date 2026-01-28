@@ -93,6 +93,26 @@ select * from pedido_excluido;
 -- Trigger before insert um pedido
 -- verifica o valor do pedido, cria o rastreio automaticamente associa o rastreio ao pedido
 delimiter \\
+create trigger trg_before_insert_pedido
+before insert on pedido
+for each row
+begin
+	-- validação do valor do pedido
+    if new.valor_pedido <= 0 then
+		signal sqlstate '45000'
+        set message_text = 'Valor do pedido deve ser maior que zero';
+	end if;
+    -- cria rastreio automaticamente
+    insert into rastreio (codigo_rastreio, data_atualizacao)
+    values(
+		concat('BR', lpad(floor(rand() * 100000000), 9, '0')),
+        curdate()
+	);
+    -- Associa o ratreio criado ao pedido
+    set new.id_rastreio = last_insert_id();
+end \\
+delimiter ;
+
 
 -- Trigger after update recalcular automaticamente o valor total do pedido quando um item é alterado
 delimiter \\
